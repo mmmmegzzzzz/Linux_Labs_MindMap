@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شرح Linux كامل (Labs 1 إلى 9): مايند ماب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap">
+<style>
+:root{
+  --bg:#F4F6F3;--surface:#FFFFFF;--ink:#15262B;--muted:#5A6B6F;--accent:#0E7C66;--accent-ink:#FFFFFF;--rule:#D5DDD9;--dot:#CBD6D1;
+  --code-bg:#10211F;--code:#CFE8DF;--cmt:#7C9A92;
+  --b0:#0E7C66;--b1:#2563C9;--b2:#B7791F;--b3:#B4436C;--b4:#6D4FC2;--b5:#C0562B;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0C1517;--surface:#111E21;--ink:#E3EEEA;--muted:#93A8A4;--accent:#4FD1AB;--accent-ink:#06201A;--rule:#223338;--dot:#1C2D31;
+  --code-bg:#07100F;
+  --b0:#4FD1AB;--b1:#7AA7F5;--b2:#E3B14C;--b3:#E88CAE;--b4:#A592F0;--b5:#F0905F;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",Tahoma,"Segoe UI",sans-serif;line-height:1.7}
+header{max-width:1240px;margin:0 auto;padding:36px 24px 8px}
+h1{margin:0;font-size:38px;line-height:1.3;font-weight:900}
+.pills{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+.pills nav{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;gap:8px;overflow-x:auto}
+.pills a{flex:none;text-decoration:none;color:var(--ink);font:700 13px/1 ui-monospace,Consolas,monospace;padding:8px 14px;border:1.5px solid var(--rule);border-radius:999px;background:var(--surface)}
+.pills a:hover,.pills a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+main{max-width:1240px;margin:0 auto;padding:8px 24px 96px}
+section{margin-top:44px}
+.bar{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.bar h2{margin:0;font-size:20px;font-weight:700;flex:1}
+.bar h2 span{font:700 14px ui-monospace,Consolas,monospace;background:var(--accent);color:var(--accent-ink);padding:2px 10px;border-radius:6px;margin-inline-end:10px}
+.bar button{font:600 13px "Cairo",sans-serif;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule);border-radius:8px;padding:4px 12px;cursor:pointer}
+.bar button:hover,.bar button:focus-visible{border-color:var(--accent);outline:none}
+.panel{overflow-x:auto;border:1px solid var(--rule);border-radius:14px;background-color:var(--surface);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px}
+.canvas{position:relative;margin:0}
+.canvas svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.canvas path{fill:none;stroke-linecap:round}
+.node{position:absolute;width:max-content;padding:7px 12px;border-radius:10px;background:var(--surface);
+  border:1.5px solid color-mix(in srgb,var(--bc) 55%,var(--surface));text-align:center;font-size:14px;line-height:1.55;color:var(--ink)}
+.node.kids{cursor:pointer}
+.node.kids:hover{box-shadow:0 2px 10px color-mix(in srgb,var(--bc) 28%,transparent)}
+.node:focus-visible{outline:2px solid var(--bc);outline-offset:3px}
+.node.d1{background:color-mix(in srgb,var(--bc) 15%,var(--surface));border-color:var(--bc);font-size:15px}
+.node.d1 .lb{font-weight:700}
+.node.root{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);padding:12px 18px;font-size:19px;font-weight:900;line-height:1.4}
+.node.root small{display:block;font:700 12px ui-monospace,Consolas,monospace;opacity:.8;letter-spacing:.04em;margin-bottom:2px}
+.lb{font-weight:600}
+.lb code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;direction:ltr;unicode-bidi:isolate}
+.node.code .lb{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;direction:ltr;unicode-bidi:isolate;font-size:13.5px}
+.ds{margin-top:2px;font-size:12.5px;line-height:1.6;color:var(--muted);font-weight:400}
+.ds code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:color-mix(in srgb,var(--bc) 13%,transparent);color:var(--ink);padding:0 4px;border-radius:4px;direction:ltr;unicode-bidi:isolate}
+.node.q{text-align:left;direction:ltr;font-size:13px;font-weight:600}
+.node.sol{background:var(--code-bg);color:var(--code);border-color:transparent;text-align:left;direction:ltr;font:12.5px/1.65 ui-monospace,"Cascadia Code",Consolas,monospace;white-space:pre-wrap;font-weight:400}
+.node.sol .c{color:var(--cmt)}
+.tg{position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--bc);color:var(--surface);font:700 14px/19px ui-monospace,Consolas,monospace;text-align:center;direction:ltr}
+.node.root .tg{background:var(--accent-ink);color:var(--accent)}
+.credit{margin:6px 0 0;color:var(--muted);font-size:15px;font-weight:600}
+footer{max-width:1240px;margin:0 auto;padding:0 24px 56px;border-top:1px solid var(--rule);padding-top:24px}
+@media (max-width:700px){h1{font-size:28px}header{padding-top:24px}}
+</style>
+</head>
+<body>
+<header><h1>شرح Linux كامل (Labs 1 إلى 9)</h1><p class="credit">إعداد: المهندس عبد الله وليد</p></header>
+<div class="pills"><nav id="pills"></nav></div>
+<main id="main"></main>
+<footer><p class="credit">إعداد: المهندس عبد الله وليد</p></footer>
+
+<script>
+/* ---------- البيانات ---------- */
+const g=(t,d,...k)=>({t,d,k});
+const c=(t,d,...k)=>({t,d,k,code:1});
+const ex=(t,d,steps)=>({t,d,collapsed:1,k:steps.map(([q,s])=>({t:q,q:1,k:[{t:s,sol:1,k:[]}]}))});
+
+const LABS=[
+{tag:"Lab 1",title:"لينكس إيه أصلاً؟",k:[
+  g("نظام التشغيل","أول برنامج بيشتغل لما تفتح الجهاز، وكل البرامج التانية بتقف عليه"),
+  g("لينكس","نظام تشغيل",
+    g("مجاني ومفتوح المصدر","أي حد يشوف الكود ويعدّله"),
+    g("Multitasking","يشغّل حاجات كتير مع بعض"),
+    g("Multi-user","أكتر من يوزر يستخدمه في نفس الوقت"),
+    g("مبني على فكرة Unix"),
+    g("64%","حوالي 64% من السيرفرات في العالم بتشغّل لينكس أو Unix"))
+]},
+
+{tag:"Lab 2",title:"التنقل في النظام",k:[
+  g("شجرة الفايلات","في ويندوز عندك C: وD:. في لينكس فيه شجرة واحدة بتبدأ من / واسمه Root. كل حاجة فرع منه",
+    c("/home","فايلات اليوزرز (لكل يوزر فولدر)"),
+    c("/root","بيت اليوزر root (مش هو /)"),
+    c("/etc","ملفات الإعدادات"),
+    c("/bin","أوامر المستخدمين (زي ls)"),
+    c("/sbin","أوامر النظام والأدمن"),
+    c("/usr","البرامج والتطبيقات، وجواه bin و local و sbin و include"),
+    c("/var","حاجات بتتغير، وجواه log و cache و tmp و spool"),
+    c("/tmp","ملفات مؤقتة"),
+    c("/dev","الأجهزة"),
+    c("/boot","ملفات تشغيل النظام"),
+    c("/mnt , /media","الأقراص والفلاشات"),
+    c("/proc","معلومات عن البروسيسات الشغالة"),
+    c("/opt","برامج من برا (Third-party)"),
+    c("/lib","مكتبات النظام"),
+    c("/lost+found","استرجاع الفايلات التالفة")),
+  c("pwd","أنا واقف فين؟",
+    c("/home/ali","مثال على الناتج")),
+  c("ls","اعرض اللي جوه المكان",
+    c("ls -a","يعرض المخفي"),
+    c("ls -l","عرض تفصيلي"),
+    c("ls -lh","أحجام مقروءة (زي 2.5K)"),
+    c("ls -R Documents","يدخل الفولدرات اللي جوه الفولدرات")),
+  c("cd","انتقل لمكان",
+    c("cd /home/ali/Documents","تروح لمسار كامل"),
+    c("cd ..","طلعة فولدر لفوق"),
+    c("cd ~","بيتك")),
+  g("المسار المطلق مقابل النسبي","",
+    g("Absolute Path","بيبدأ من / ومش بيفرق إنت واقف فين، زي عنوان كامل",
+      c("cd /home/ali/abc")),
+    g("Relative Path","بيعتمد على مكانك الحالي",
+      c(".","هنا"),
+      c("..","الفولدر الأب"),
+      c("cd abc","لو واقف في /home/ali تدخل /home/ali/abc")))
+]},
+
+{tag:"Lab 3",title:"فولدرات وفايلات + الهيلب",k:[
+  c("mkdir","يعمل فولدر",
+    c("mkdir my_directory"),
+    c("mkdir -p a/b/c","يعمل الفولدرات الأب لو مش موجودة")),
+  c("rmdir","يمسح فولدر فاضي بس",
+    c("rmdir old_directory")),
+  c("touch","يعمل فايل فاضي",
+    c("touch file.txt")),
+  c("rm","يمسح",
+    c("rm file.txt"),
+    c("rm -r my_directory","فولدر وكل اللي جواه"),
+    c("rm -f file.txt","من غير ما يسألك")),
+  c("cp","نسخ",
+    c("cp file.txt /backup/"),
+    c("cp -r Documents /backup/","فولدر")),
+  c("mv","نقل أو تغيير اسم",
+    c("mv file.txt /docs/","نقل"),
+    c("mv old.txt new.txt","تغيير اسم")),
+  g("الهيلب","",
+    c("man mkdir","الدليل الكامل. /كلمة للبحث، n التالي، q خروج"),
+    c("mkdir --help","ملخص سريع"),
+    c("help cd","للأوامر المدمجة في Bash")),
+  g("قراءة الفايلات","",
+    c("cat file.txt","يطبع كله"),
+    c("cat -n file.txt","بترقيم السطور"),
+    c("less file.txt","صفحة صفحة (q للخروج)"),
+    c("head -n 5 file.txt","أول 5 سطور"),
+    c("tail -n 5 file.txt","آخر 5 سطور")),
+  ex("تمرين Lab 3","12 خطوة وحلها",[
+    ["Display your current working directory.","pwd"],
+    ["Create a directory named LinuxLab3.","mkdir LinuxLab3"],
+    ["Navigate into LinuxLab3.","cd LinuxLab3"],
+    ["Create two directories named Notes and Backup.","mkdir Notes Backup"],
+    ["Create an empty file named lab_notes.txt inside Notes.","touch Notes/lab_notes.txt"],
+    ["Copy lab_notes.txt into Backup.","cp Notes/lab_notes.txt Backup/"],
+    ["Rename the copied file to lab3_backup.txt.","mv Backup/lab_notes.txt Backup/lab3_backup.txt"],
+    ["List the contents of Backup.","ls Backup"],
+    ["Use man to find out how mkdir creates parent directories.","man mkdir      # دوّر على الخيار -p"],
+    ["Use the appropriate help mechanism to find information about the Bash cd command.","help cd"],
+    ["Remove the copied file and then remove the empty Backup directory.","rm Backup/lab3_backup.txt\nrmdir Backup"],
+    ["Navigate back to the parent directory and verify the remaining contents.","cd ..\nls LinuxLab3      # المفروض يظهر: Notes"]
+  ])
+]},
+
+{tag:"Lab 4",title:"الستريمز والبايب والنصوص",k:[
+  g("الـ 3 Streams","أي برنامج بيشتغل معاه 3 قنوات. stdout هو الكلام الصح، وstderr هو الشكوى لما يحصل غلط، وهما قناتين منفصلين عشان كده نقدر نفصلهم",
+    c("stdin (0)","الدخل، والافتراضي الكيبورد"),
+    c("stdout (1)","الناتج الطبيعي، والافتراضي الشاشة"),
+    c("stderr (2)","الأخطاء، والافتراضي الشاشة")),
+  g("Redirection","بدل ما الناتج يظهر على الشاشة، تبعته لفايل",
+    c("ls > out.txt","يحفظ الناتج في فايل. انتبه: > بيمسح القديم لو الفايل موجود"),
+    c("ls fake 2> err.txt","يحفظ الأخطاء في فايل"),
+    c("ls music.txt fake > all.txt 2>&1","الناتج والأخطاء في نفس الفايل. معناها: ابعت stderr (2) لنفس مكان stdout (1). الترتيب مهم: > الأول وبعدين 2>&1")),
+  g("Pipe |","بياخد ناتج أمر ويديه دخل للأمر اللي بعده، زي خط مواسير",
+    c("ls | wc -l","عدّ الفايلات والفولدرات"),
+    c("ls | grep music","دوّر جوه ناتج ls"),
+    c("ls | grep s | wc -l","سلسلة أوامر: ls يطلّع الأسماء، grep s يسيب اللي فيها حرف s بس، wc -l يعدّهم")),
+  g("أوامر النصوص","",
+    c("cat","",
+      c("cat file","يعرض المحتوى"),
+      c("cat f1 f2 > all","يدمج فايلين في واحد"),
+      c("cat > file","يخليك تكتب المحتوى بنفسك، وCtrl+D تنهي")),
+    c("head -n 5 file","أول 5 سطور (الافتراضي 10)"),
+    c("tail -n 5 file","آخر 5 سطور (الافتراضي 10)"),
+    c("sort","",
+      c("sort file","يرتب أبجدياً"),
+      c("sort -r file","ترتيب عكسي")),
+    c("wc","يعدّ سطور وكلمات وبايتات",
+      c("wc file","سطور وكلمات وبايتات"),
+      c("wc -l file","سطور بس"),
+      c("wc -w file","كلمات بس")),
+    c("grep","يدوّر على كلمة",
+      c("grep word file","حساس لحالة الحروف (Ali مختلفة عن ali)"),
+      c("grep -i word file","من غير ما يفرق كابيتال من سمول"))),
+  g("الإديتورز","",
+    c("nano file","يعمل أو يعدّل فايل، وهو الأسهل للمبتدئ",
+      c("Ctrl+O","احفظ (واضغط Enter يأكد الاسم)"),
+      c("Ctrl+X","اخرج")),
+    c("vim , emacs","محررات تانية أقوى بس أصعب"))
+]},
+
+{tag:"Lab 5",title:"اليوزرز",k:[
+  g("اليوزر","حساب بيمثل شخص أو برنامج، وله اسم ورقم UID وفولدر بيت وشل"),
+  g("تلات أنواع","",
+    g("Root","السوبر يوزر، يعمل أي حاجة"),
+    g("Regular","يوزر عادي بصلاحيات محدودة"),
+    g("System","مش بيسجل دخول، بيشغّل خدمات (زي mysql)")),
+  g("ملفين مهمين","",
+    c("/etc/passwd","بيانات كل اليوزرز",
+      c("john:x:1001:1001::/home/john:/bin/bash","اسم : x : UID : GID : تعليق : فولدر البيت : الشل")),
+    c("/etc/shadow","الباسوردات المشفرة")),
+  c("useradd","يعمل يوزر",
+    c("useradd -m -s /bin/bash john","-m فولدر بيت، -s الشل")),
+  c("passwd","للباسورد",
+    c("passwd john"),
+    c("passwd -l john","يقفل الحساب"),
+    c("passwd -u john","يفتحه")),
+  c("usermod","يعدّل يوزر",
+    c("usermod -s /bin/sh john","يغيّر الشل"),
+    c("usermod -l webdev john","يغيّر الاسم"),
+    c("usermod -aG developers john","يضيفه لجروب")),
+  c("userdel","يمسح يوزر",
+    c("userdel john","من غير فولدره"),
+    c("userdel -r john","ومعاه فولدره")),
+  c("id","يعرض هويته",
+    c("id john","uid=1001(john) gid=1001(john) groups=1001(john),1002(developers)")),
+  c("whoami","أنا مين؟"),
+  c("su","يحوّلك ليوزر تاني",
+    c("su john","يطلب باسورد john"),
+    c("su - john","ومعاه بيئته")),
+  c("sudo","ينفذ أمر بصلاحيات الأدمن مؤقتاً",
+    c("sudo apt update")),
+  ex("تمرين Lab 5","11 خطوة وحلها",[
+    ["Display all users in /etc/passwd and identify the username, UID, and home directory of one user.","cat /etc/passwd\n# john:x:1001:1001::/home/john:/bin/bash  => الاسم john, الـ UID 1001, البيت /home/john"],
+    ["Create a user named developer1 with a home directory and Bash shell.","sudo useradd -m -s /bin/bash developer1"],
+    ["Create another user named tester1 with a home directory and Bash shell.","sudo useradd -m -s /bin/bash tester1"],
+    ["Set passwords for both users.","sudo passwd developer1\nsudo passwd tester1"],
+    ["Use id to display the identity information of both users.","id developer1\nid tester1"],
+    ["Change tester1's shell to /bin/sh.","sudo usermod -s /bin/sh tester1"],
+    ["Rename developer1 to webdeveloper.","sudo usermod -l webdeveloper developer1"],
+    ["Switch to tester1 using su, verify the current user with whoami, then return to your original account.","su tester1\nwhoami      # tester1\nexit        # ترجع لحسابك"],
+    ["Delete tester1 without removing its home directory.","sudo userdel tester1"],
+    ["Delete webdeveloper and remove its home directory.","sudo userdel -r webdeveloper"],
+    ["Verify that both accounts have been deleted.","id tester1          # no such user\nid webdeveloper     # no such user"]
+  ])
+]},
+
+{tag:"Lab 6",title:"الجروبات",k:[
+  g("الجروب","مجموعة يوزرز بتتشارك صلاحيات. بدل ما تدي صلاحية لكل واحد لوحده، بتديها للجروب مرة واحدة",
+    g("Primary group","الأساسي، بيتعمل مع اليوزر، والفايلات اللي بيعملها تتبعه"),
+    g("Secondary group","جروبات إضافية"),
+    c("/etc/group","الملف اللي فيه الجروبات")),
+  c("groupadd","يعمل جروب",
+    c("groupadd developers"),
+    c("groupadd -g 1088 developers","بـ GID محدد")),
+  c("groupdel","يمسح جروب",
+    c("groupdel developers")),
+  c("groupmod","يعدّل جروب",
+    c("groupmod -n devs developers","تغيير الاسم")),
+  c("gpasswd","يضيف أو يشيل عضو",
+    c("gpasswd -a john developers","يضيفه"),
+    c("gpasswd -d john developers","يشيله")),
+  c("usermod -aG","يضيف يوزر لجروب",
+    c("usermod -aG developers john","الـ a مهمة، من غيرها هيمسح جروباته القديمة")),
+  c("groups","يعرض جروبات اليوزر",
+    c("groups john","john : john developers")),
+  c("getent","يعرض بيانات جروب",
+    c("getent group developers","developers:x:1002:john")),
+  c("chgrp","يغيّر جروب فايل",
+    c("chgrp developers file.txt"),
+    c("chgrp -R developers project","ومعاه كل اللي جواه")),
+  ex("تمرين Lab 6","13 خطوة وحلها",[
+    ["Display all groups in the system using cat /etc/group.","cat /etc/group"],
+    ["Create two groups named developers and testers.","sudo groupadd developers\nsudo groupadd testers"],
+    ["Create a user named john with a home directory.","sudo useradd -m john"],
+    ["Add john to the developers group using usermod.","sudo usermod -aG developers john"],
+    ["Create another user named sarah and add her to the testers group.","sudo useradd -m sarah\nsudo usermod -aG testers sarah"],
+    ["Display the groups each user belongs to using groups.","groups john sarah"],
+    ["Display the group IDs of both users using id.","id john\nid sarah"],
+    ["Add sarah to the developers group using gpasswd.","sudo gpasswd -a sarah developers"],
+    ["Remove john from the developers group using gpasswd.","sudo gpasswd -d john developers"],
+    ["Rename the testers group to qa_team using groupmod.","sudo groupmod -n qa_team testers"],
+    ["Create a file named project.txt and change its group ownership to developers using chgrp.","touch project.txt\nsudo chgrp developers project.txt"],
+    ["Display the information of the developers and qa_team groups using getent.","getent group developers qa_team"],
+    ["Delete both groups using groupdel (after ensuring they are no longer assigned as primary groups).","sudo groupdel developers\nsudo groupdel qa_team"]
+  ])
+]},
+
+{tag:"Lab 7",title:"Practice وميدتيرم",k:[
+  g("مفيش شرح جديد","Practice وميدتيرم")
+]},
+
+{tag:"Lab 8",title:"الصلاحيات (Permissions)",k:[
+  g("التلات فئات","كل فايل وفولدر عنده صلاحيات لـ 3 فئات",
+    g("Owner","صاحبه، اللي عمله"),
+    g("Group","الجروب المرتبط بيه"),
+    g("Others","أي حد تاني مش الأونر ومش في الجروب")),
+  g("أنواع الصلاحيات","",
+    c("r (read)","تقرا. في الفولدر: تشوف اللي جواه بـ ls"),
+    c("w (write)","تعدّل. في الفولدر: تعمل أو تمسح أو تغيّر اسم حاجات جواه (وغالباً محتاج x معاها)"),
+    c("x (execute)","تشغّل. في الفولدر: تدخل الفولدر وتعدّي فيه")),
+  g("إزاي تقرا ls -l؟","",
+    c("-rw-rw-r-- 1 ubuntu ubuntu 120 Oct 2 11:56 main.py","مثال على فايل",
+      c("-","أول حرف نوع الحاجة: الشرطة يعني فايل، والحرف d يعني فولدر"),
+      c("rw-","Owner يقرا ويكتب بس"),
+      c("rw-","Group يقرا ويكتب بس"),
+      c("r--","Others يقرا بس"),
+      c("ubuntu ubuntu","أول واحد اسم الأونر والتاني اسم الجروب"),
+      c("1","عدد اللينكات (مش مهم دلوقتي)")),
+    c("drwxrwxr-x 2 ubuntu ubuntu 4096 Oct 2 11:55 files","مثال على فولدر",
+      c("d","يعني فولدر"),
+      c("rwx","الأونر كل حاجة"),
+      c("rwx","الجروب كل حاجة"),
+      c("r-x","Others يقرا ويدخل بس، مش يعدّل"))),
+  g("الأرقام: r=4 و w=2 و x=1","بنجمع الأرقام لكل فئة",
+    c("---","0: مفيش صلاحية"),
+    c("--x","1: تشغيل بس"),
+    c("-w-","2: كتابة بس"),
+    c("-wx","3: كتابة وتشغيل"),
+    c("r--","4: قراءة بس"),
+    c("r-x","5: قراءة وتشغيل"),
+    c("rw-","6: قراءة وكتابة"),
+    c("rwx","7: كل حاجة"),
+    g("مثال","rwxr-xr-- تساوي 7 للأونر و5 للجروب و4 للـ Others، يعني 754")),
+  c("chown","يغيّر الأونر",
+    c("chown john file.txt")),
+  c("chgrp","يغيّر الجروب",
+    c("chgrp developers file.txt")),
+  c("chmod","يغيّر الصلاحيات",
+    g("الرمزي (Symbolic)","u للأونر، g للجروب، o للـ others، a للكل. والعلامات: + تضيف، - تشيل، = تحدد بالظبط",
+      c("chmod u+r file.txt","أضيف قراءة للأونر"),
+      c("chmod g-w file.txt","أشيل كتابة من الجروب"),
+      c("chmod o+x file.txt","أضيف تشغيل للـ others"),
+      c("chmod a=rw file.txt","الكل قراءة وكتابة بس"),
+      c("chmod u=rwx,g=rx,o=r file.txt","تحديد كل فئة لوحدها")),
+    g("الرقمي (Numeric)","",
+      c("chmod 755 file.txt","rwx r-x r-x"),
+      c("chmod 644 file.txt","rw- r-- r--"),
+      c("chmod 700 file.txt","rwx --- ---"),
+      c("chmod 600 file.txt","rw- --- ---"),
+      c("chmod 777 file.txt","الكل كل حاجة (خطر!)")),
+    c("chmod -R 755 dir","يطبّق الصلاحيات على فولدر وكل اللي جواه")),
+  ex("تمرين Lab 8","7 خطوات وحلها",[
+    ["Create 2 new users on the system.","sudo useradd -m user1\nsudo useradd -m user2"],
+    ["Create a new group named developers with id 1088.","sudo groupadd -g 1088 developers"],
+    ["Add the two users to the developers group.","sudo usermod -aG developers user1\nsudo usermod -aG developers user2"],
+    ["Create a directory named project.","mkdir project"],
+    ["Change the group of the project directory to be the developers group.","sudo chgrp developers project"],
+    ["Give the owner and the group the permission to read and write.","chmod u=rw,g=rw project"],
+    ["Give the other users on the system the permission to read only.","chmod o=r project\n# الستة والسبعة مع بعض بالرقم: chmod 664 project"]
+  ])
+]},
+
+{tag:"Lab 9",title:"Practice",k:[
+  ex("Exercise 1","10 خطوات وحلها",[
+    ["Display your current working directory.","pwd"],
+    ["Navigate to the root directory / using an absolute path.","cd /"],
+    ["List all files and directories, including hidden ones.","ls -a"],
+    ["Navigate to /home and list its contents using the long format.","cd /home\nls -l"],
+    ["Navigate to your home directory using ~.","cd ~"],
+    ["Create a directory named LinuxPractice inside your home directory.","mkdir LinuxPractice"],
+    ["Navigate into LinuxPractice using a relative path.","cd LinuxPractice"],
+    ["Display your current working directory to verify your location.","pwd"],
+    ["Navigate to the parent directory using ..","cd .."],
+    ["Return to LinuxPractice using an absolute path.","cd /home/اسم_اليوزر_بتاعك/LinuxPractice"]
+  ]),
+  ex("Exercise 2","12 خطوة وحلها",[
+    ["Inside LinuxPractice, create the following directory structure: Documents (Reports, Notes) and Backup.","cd ~/LinuxPractice\nmkdir -p Documents/Reports Documents/Notes Backup"],
+    ["Create a file named report.txt inside Reports.","touch Documents/Reports/report.txt"],
+    ["Create a file named notes.txt inside Notes.","touch Documents/Notes/notes.txt"],
+    ["Display the contents of report.txt using cat.","cat Documents/Reports/report.txt"],
+    ["Copy report.txt into the Backup directory.","cp Documents/Reports/report.txt Backup/"],
+    ["Move notes.txt into the Documents directory.","mv Documents/Notes/notes.txt Documents/"],
+    ["Rename report.txt inside Backup to report_backup.txt.","mv Backup/report.txt Backup/report_backup.txt"],
+    ["List the contents of LinuxPractice recursively.","ls -R"],
+    ["Display the first and last lines of a file using head and tail.","head -n 1 Documents/notes.txt\ntail -n 1 Documents/notes.txt"],
+    ["Use man to find out how to copy directories recursively.","man cp      # دوّر على الخيار -r"],
+    ["Remove report_backup.txt and then remove the empty Backup directory.","rm Backup/report_backup.txt\nrmdir Backup"],
+    ["Navigate to your home directory and verify that LinuxPractice still exists.","cd ~\nls"]
+  ])
+]}
+];
+
+/* ---------- المحرك ---------- */
+const COLW=[170,210,300,300], GAP=44, VGAP=10, PAD=22;
+const OFF=[0]; for(let i=0;i<COLW.length;i++) OFF.push(OFF[i]+COLW[i]+GAP);
+const W=OFF[COLW.length-1]-GAP+8;
+
+const CMDS="pwd ls cd mkdir rmdir touch rm cp mv man cat less head tail grep sort wc nano vim emacs useradd passwd usermod userdel id whoami su sudo groupadd groupdel groupmod gpasswd groups getent chgrp chown chmod stdin stdout stderr root".split(" ");
+const TOK=new RegExp("((?<![\\w-])(?:[d-][-rwx]{9}|[-r][-w][-x](?:[-r][-w][-x]){0,2})(?![\\w-])|2>&1|2>|(?<![\\w.])\\.\\.(?=\\.?(?:\\s|$))|Ctrl\\+\\w|(?<!\\S)[>|](?!\\S)|(?<!\\w)-[a-zA-Z]{1,2}(?!\\w)|(?<!\\w)/[\\w.+/-]*|(?<![\\w/-])[\\w-]+\\.(?:txt|mp4|md|sh)\\b|(?<![\\w-])(?:"+CMDS.join("|")+")(?![\\w-]))","g");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function rich(t){let o="",p=0,m;TOK.lastIndex=0;while((m=TOK.exec(t))){o+=esc(t.slice(p,m.index))+"<code>"+esc(m[0])+"</code>";p=m.index+m[0].length;}return o+esc(t.slice(p));}
+function solHTML(t){return t.split("\n").map(l=>{const i=l.search(/(^|\s)#/);if(i<0)return esc(l);return esc(l.slice(0,i))+(i>0?" ":"")+'<span class="c">'+esc(l.slice(l.slice(i).search(/#/)+i))+"</span>";}).join("\n");}
+
+function prep(n,depth,bi,parent){
+  n.depth=depth;n.bi=bi;n.parent=parent;n.k=n.k||[];
+  n.k.forEach((k,i)=>prep(k,depth+1,depth===0?i%6:bi,n));
+}
+function mk(n){
+  const el=document.createElement("div");
+  el.className="node d"+Math.min(n.depth,3)+(n.root?" root":"")+(n.code?" code":"")+(n.q?" q":"")+(n.sol?" sol":"")+(n.k.length?" kids":"");
+  el.style.setProperty("--bc",n.root?"var(--accent)":"var(--b"+n.bi+")");
+  el.style.maxWidth=COLW[Math.min(n.depth,COLW.length-1)]+"px";
+  if(n.sol){el.innerHTML=solHTML(n.t);}
+  else if(n.root){el.innerHTML="<small dir=ltr>"+esc(n.tag)+"</small><span>"+esc(n.t)+"</span>";}
+  else{
+    el.innerHTML='<div class="lb" dir="'+(n.code||n.q?"ltr":"auto")+'">'+(n.code||n.q?esc(n.t):rich(n.t))+"</div>"+(n.d?'<div class="ds" dir="auto">'+rich(n.d)+"</div>":"");
+  }
+  if(n.k.length){
+    const tg=document.createElement("span");tg.className="tg";el.appendChild(tg);n.tg=tg;
+    el.tabIndex=0;el.setAttribute("role","button");
+  }
+  n.el=el;return el;
+}
+
+function MindMap(lab,host){
+  const root={t:lab.title,tag:lab.tag,root:1,k:lab.k};
+  prep(root,0,0,null);
+  this.root=root;
+  const canvas=document.createElement("div");canvas.className="canvas";canvas.style.width=W+"px";
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");canvas.appendChild(svg);
+  const all=[];(function walk(n){all.push(n);n.k.forEach(walk);})(root);
+  all.forEach(n=>canvas.appendChild(mk(n)));
+  host.appendChild(canvas);
+  this.canvas=canvas;this.svg=svg;this.all=all;
+  const self=this;
+  all.forEach(n=>{if(!n.k.length)return;
+    const f=()=>{n.collapsed=!n.collapsed;self.layout();};
+    n.el.addEventListener("click",f);
+    n.el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}});
+  });
+  this.layout();
+}
+MindMap.prototype.setAll=function(open){
+  this.all.forEach(n=>{if(n.k.length&&!n.root)n.collapsed=open?false:(n.depth>=1);});
+  this.root.collapsed=false;this.layout();
+};
+MindMap.prototype.layout=function(){
+  const root=this.root;
+  (function vis(n,show){n.el.style.display=show?"":"none";n.k.forEach(k=>vis(k,show&&!n.collapsed));})(root,true);
+  function shift(n,dy){n.cy+=dy;if(!n.collapsed)n.k.forEach(k=>shift(k,dy));}
+  function lay(n,top){
+    const h=n.el.offsetHeight;
+    if(n.collapsed||!n.k.length){n.cy=top+h/2;return h;}
+    let y=top,sum=0;
+    n.k.forEach((k,i)=>{const sh=lay(k,y);y+=sh+VGAP;sum+=sh+(i?VGAP:0);});
+    const total=Math.max(h,sum);
+    if(total>sum){const off=(total-sum)/2;n.k.forEach(k=>shift(k,off));}
+    n.cy=(n.k[0].cy+n.k[n.k.length-1].cy)/2;
+    return total;
+  }
+  const total=lay(root,PAD),H=total+PAD*2;
+  this.canvas.style.height=H+"px";
+  this.svg.setAttribute("width",W);this.svg.setAttribute("height",H);
+  let paths="";
+  (function place(n){
+    const d=Math.min(n.depth,COLW.length-1);
+    n.el.style.right=OFF[d]+"px";
+    n.el.style.top=(n.cy-n.el.offsetHeight/2)+"px";
+    if(n.tg){n.tg.textContent=n.collapsed?"+":"\u2212";n.el.setAttribute("aria-expanded",!n.collapsed);}
+    if(n.collapsed||!n.k.length)return;
+    const px=W-OFF[d]-n.el.offsetWidth;
+    n.k.forEach(k=>{
+      const cx=W-OFF[Math.min(k.depth,COLW.length-1)],m=(px-cx)/2;
+      const col=n.root?"var(--b"+k.bi+")":"var(--b"+k.bi+")";
+      paths+='<path d="M'+px+" "+n.cy+" C"+(px-m)+" "+n.cy+" "+(cx+m)+" "+k.cy+" "+cx+" "+k.cy+'" stroke="'+col+'" stroke-width="'+(n.depth===0?2.4:1.6)+'" opacity=".85"/>';
+      place(k);
+    });
+  })(root);
+  this.svg.innerHTML=paths;
+};
+
+/* ---------- الصفحة ---------- */
+const main=document.getElementById("main"),pills=document.getElementById("pills"),maps=[];
+LABS.forEach((lab,i)=>{
+  const id="lab"+(i+1);
+  const a=document.createElement("a");a.href="#"+id;a.textContent=lab.tag;pills.appendChild(a);
+  const s=document.createElement("section");s.id=id;
+  s.innerHTML='<div class="bar"><h2><span dir="ltr">'+lab.tag+"</span>"+esc(lab.title)+'</h2><button type="button" data-a="open">فتح الكل</button><button type="button" data-a="close">قفل الكل</button></div><div class="panel"></div>';
+  main.appendChild(s);
+  const m=new MindMap(lab,s.querySelector(".panel"));maps.push(m);
+  s.querySelector('[data-a="open"]').onclick=()=>m.setAll(true);
+  s.querySelector('[data-a="close"]').onclick=()=>m.setAll(false);
+});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>maps.forEach(m=>m.layout()));
+</script>
+</body>
+</html>
